@@ -85,26 +85,29 @@ export async function onRequest(context) {
         const now = new Date().toISOString();
         const locks = "panel color and finish; desk and wall; bezel; lighting; geometry; aspect ratio; every other object";
         const res = await db.prepare(
-          "INSERT INTO editphoto_jobs (concept, job_type, damage_style, severity, attempts_cap, questions, locks, description, status, rejection_reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'working', NULL, ?, ?)"
+          "INSERT INTO editphoto_jobs (concept, job_type, damage_style, severity, questions, locks, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'working', ?, ?)"
         ).bind(Number(body.concept) || 0, String(body.jobType || ""), String(body.damageStyle || ""), String(body.severity || ""),
-               Number(body.attemptsCap) || 5, body.questions ? 1 : 0, locks, String(body.description || ""), now, now).run();
+               body.questions ? 1 : 0, locks, String(body.description || ""), now, now).run();
         const job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(res.meta.last_row_id).first();
-        return json(jobView(job));
+        return json(await jobView(env, job));
       }
       if (rest[1] === "jobs" && rest[2] && method === "GET" && rest[3] !== "reject") {
         let job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(Number(rest[2])).first();
         if (!job) return json({ error: "no_job" }, 404);
         job = await advanceJob(env, job);
-        return json(jobView(job));
+        return json(await jobView(env, job));
       }
-      if (rest[1] === "jobs" && rest[2] && rest[3] === "reject" && method === "POST") {
+      if (rest[1] === "jobs" && rest[2] && rest[3] === "redo" && method === "POST") {
         const body = await request.json();
+        const reason = String(body.reason || "").trim();
+        if (!reason) return json({ error: "reason_required" }, 400);
+        const existing = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(Number(rest[2])).first();
+        if (!existing) return json({ error: "no_job" }, 404);
         const now = new Date().toISOString();
-        await db.prepare("UPDATE editphoto_jobs SET status = 'rejected', rejection_reason = ?, updated_at = ? WHERE id = ?")
-          .bind(String(body.reason || ""), now, Number(rest[2])).run();
+        await db.prepare("INSERT INTO editphoto_job_redos (job_id, reason, created_at) VALUES (?, ?, ?)").bind(Number(rest[2]), reason, now).run();
+        await db.prepare("UPDATE editphoto_jobs SET status = 'working', updated_at = ? WHERE id = ?").bind(now, Number(rest[2])).run();
         const job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(Number(rest[2])).first();
-        if (!job) return json({ error: "no_job" }, 404);
-        return json(jobView(job));
+        return json(await jobView(env, job));
       }
       return json({ error: "unknown_editphoto_action" }, 404);
     }
@@ -125,7 +128,7 @@ const JOB_CHECKS = [
 
 function jobStage(job) {
   if (job.status !== "working") return job.status;
-  const secs = (Date.now() - new Date(job.created_at).getTime()) / 1000;
+  const secs = (Date.now() - new Date(job.updated_at || job.created_at).getTime()) / 1000;
   if (secs < 3) return "research";
   if (secs < 7) return "generate";
   if (secs < 11) return "verify";
@@ -141,13 +144,15 @@ async function advanceJob(env, job) {
   return job;
 }
 
-function jobView(job) {
+async function jobView(env, job) {
   const stage = job.status === "working" ? jobStage(job) : job.status;
+  const rows = await env.DB.prepare("SELECT reason, created_at FROM editphoto_job_redos WHERE job_id = ? ORDER BY id").bind(job.id).all();
+  const redos = (rows.results || []).map(r => ({ reason: r.reason, at: r.created_at }));
   return {
     id: job.id, concept: job.concept, status: job.status === "working" && stage === "completed" ? "completed" : job.status,
     stage, job_type: job.job_type, damage_style: job.damage_style, severity: job.severity,
-    attempts_cap: job.attempts_cap, questions: !!job.questions, description: job.description,
-    rejection_reason: job.rejection_reason, created_at: job.created_at,
+    questions: !!job.questions, description: job.description,
+    redos, redo_count: redos.length, created_at: job.created_at,
     checks: (job.status === "completed" || stage === "completed") ? JOB_CHECKS : []
   };
 }

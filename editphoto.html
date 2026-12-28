@@ -226,7 +226,7 @@ const CONCEPTS=[
  {n:8,name:"Bottom Sheet",rank:4,theme:"sheet",arch:"sheet",idea:"Your photo never leaves the screen: it fills the frame and each step is a sheet that slides up over it, so you always see what the settings are acting on."},
  {n:9,name:"Settings Form",rank:2,theme:"form",arch:"form",idea:"Deliberately boring in the best way: a grouped settings form like the one already in your phone, so there is nothing new to learn and every lock is one glance away."},
  {n:10,name:"One Dial",rank:1,theme:"dial",arch:"dial",idea:"Built around your rule that only the named dial moves: one huge question per screen, giant controls, and the lock list stated in plain words before anything is sent."},
- {n:11,name:"Bento Board",rank:5,theme:"bento",arch:"bento",idea:"The job as a board of tiles: photo tile, locks tile, attempts tile, checklist tile. Processing is the tiles updating live; nothing hides behind a step you have to visit."},
+ {n:11,name:"Bento Board",rank:5,theme:"bento",arch:"bento",idea:"The job as a board of tiles: photo tile, locks tile, redo tile, checklist tile. Processing is the tiles updating live; nothing hides behind a step you have to visit."},
  {n:19,name:"Command Bar",rank:7,theme:"command",arch:"command",idea:"One command bar runs the tool: type or tap the edit, settings resolve into a summary line you can edit in place, and sending is a single keystroke-style button."},
  {n:20,name:"Split Atlas",rank:3,theme:"atlas",arch:"atlas",idea:"The photo never scrolls away: it is pinned to the top half on every screen while settings, the brief, and the checklist work underneath it, always in context."}
 ];
@@ -263,7 +263,7 @@ function photoSVG(cracked, uid){
 
 let cur=0, step=0, sortMode="num", picks=new Set();
 let job=null, pollTimer=null, showAfter=false, selReason=null;
-let form={jobType:"Damage and realism", style:"Single impact crack, channels branching from one point", severity:"Surface only", cap:5, questions:true};
+let form={jobType:"Damage and realism", style:"Single impact crack, channels branching from one point", severity:"Surface only", questions:true};
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 async function api(path, opts){
@@ -301,7 +301,6 @@ function settingsHTML(c){
     <div class="field"><div class="fl">Severity</div><div class="radios">
     ${sevs.map(s=>`<div class="radio ${form.severity===s?"on":""}" data-sev="${s}"><i></i>${s}</div>`).join("")}</div></div>
     <div class="switchrow"><span>Clarifying questions<small>Muse may ask up to 5 before starting</small></span><span class="sw ${form.questions?"on":""}" id="qSw"></span></div>
-    <div class="switchrow"><span>Attempts cap<small>ARZOPA took exactly 5</small></span><span><button class="pbtn" id="capMinus">−</button> <b id="capVal">${form.cap}</b> <button class="pbtn" id="capPlus">+</button></span></div>
     <div class="switchrow"><span>Nothing-else-changes lock<small>Always on for your jobs</small></span><span class="sw on"></span></div>
     <div class="switchrow"><span>Verification gate<small>Processing cannot finish until the checks pass</small></span><span class="sw on"></span></div>
     ${lockListHTML()}`;
@@ -322,7 +321,7 @@ function describeHTML(c){
 function workingHTML(c){
   const st = job ? job.stage : "research";
   const pct = st==="research"?22 : st==="generate"?55 : st==="verify"?84 : 100;
-  const label = st==="research"?"Researching the real panel" : st==="generate"?"Generating, attempt 1 of "+(job?job.attempts_cap:5) : st==="verify"?"Verifying, zoomed, check by check":"Complete";
+  const label = st==="research"?"Researching the real panel" : st==="generate"?"Generating" : st==="verify"?"Verifying, zoomed, check by check":"Complete";
   let extra="";
   if(c.arch==="console") extra=`<div style="margin-top:14px">${["research · ARZOPA Z3FC, matte IPS, glass over matte layer","generate · attempt 1, crop method armed if a check fails","verify · crack physics ... pending"].map(l=>`<div class="logline">&gt; <b>${esc(l)}</b></div>`).join("")}</div>`;
   if(c.arch==="chat") extra=`<div class="chatlog" style="margin-top:14px"><div class="bubble">Job ${job?job.id:""} is on my bench. Researching the real ARZOPA panel first, then generating, then verifying zoomed before anything reaches you.</div></div>`;
@@ -332,19 +331,21 @@ function workingHTML(c){
   ${extra}`;
 }
 function finishedHTML(c){
-  if(!job || job.status!=="completed" && job.status!=="rejected"){
+  if(!job || job.status!=="completed"){
     return `<p class="lede">Nothing finished yet. Send the job from the Describe screen and this screen arrives on its own when the record completes.</p>`;
   }
-  const rej = job.status==="rejected";
+  const hist = (job.redos||[]).map(r=>`<div class="check"><span class="mk" style="border-color:var(--bad); color:var(--bad)">↺</span><span>Redo · ${esc(r.reason)}<small>on the record · ${esc(r.at||"")}</small></span></div>`).join("");
   return `<div class="ba ${showAfter?"showafter":""}">${photoSVG(false,"b"+c.n)}
     <div class="after">${photoSVG(true,"a"+c.n)}</div><span class="tag">${showAfter?"AFTER":"BEFORE"}</span></div>
   <button class="pbtn" id="baToggle" style="margin-top:10px">${showAfter?"Show before":"Show after"}</button>
   <span class="stamp" style="margin-left:10px">Verified</span>
   <div style="margin-top:14px">${CHECKS.map(x=>`<div class="check pass"><span class="mk">✓</span><span>${esc(x[0])}<small>${esc(x[1])}</small></span></div>`).join("")}</div>
-  <div class="field" style="margin-top:16px"><div class="fl">Not right? Say why, it goes on the record</div>
+  ${hist?`<div class="field" style="margin-top:16px"><div class="fl">Redo history · kept on the record</div>${hist}</div>`:""}
+  <div class="field" style="margin-top:16px"><div class="fl">Not good enough? Redo it, and say why</div>
   <div class="rejectgrid">${REASONS.map(r=>`<button data-reason="${r}" class="${selReason===r?"on":""}">${r}</button>`).join("")}</div>
-  <button class="pbtn" id="reopenBtn" style="margin-top:10px" ${selReason?"":"disabled"}>Reopen job with this reason</button>
-  ${rej?`<p class="noteline">Job ${job.id} is <b>rejected: ${esc(job.rejection_reason||"")}</b>, attached to the record. Muse picks it up from there with the method changed.</p>`:""}
+  <input class="txtin" id="redoWhy" type="text" placeholder="Or type your own reason" style="margin-top:8px" autocomplete="off">
+  <button class="pbtn primary" id="redoBtn" style="margin-top:10px; width:100%; padding:12px">Redo</button>
+  <p class="noteline">Redo resubmits this same job with your reason attached to its record, and the flow goes back to Working. Redos are unlimited. A result stands until you say it is not good enough.</p>
   </div>`;
 }
 function screenHTML(c, s){
@@ -357,7 +358,7 @@ function screenHTML(c, s){
     : s===1 ? `<p class="lede">One dial moves. Everything else is locked before anything is sent.</p>`
     : s===2 ? `<p class="lede">Your words go into the job record verbatim.</p>`
     : s===3 ? `<p class="lede">Research, generate, verify. A failed check changes the method, never a blind reroll.</p>`
-    : `<p class="lede">The result, its checks, and the rejection picker.</p>`;
+    : `<p class="lede">The result, its checks, and the Redo button.</p>`;
   let inner = head + lede + body;
   if(c.arch==="sheet" && s>0) inner = `<div style="margin:-18px -18px 0">${photoSVG(false,"s"+c.n)}</div><div class="sheetcard">${head}${lede}${body}</div>`;
   if(c.arch==="atlas") inner = `<div class="atlasphoto">${photoSVG(false,"p"+c.n)}</div>` + head + lede + body;
@@ -365,7 +366,7 @@ function screenHTML(c, s){
   if(c.arch==="bento" && s===3) inner = `<div class="bentogrid">
     <div class="tile wide"><div class="tl">Photo</div>${photoSVG(true,"t"+c.n)}</div>
     <div class="tile"><div class="tl">Stage</div>${job?esc(job.stage):"research"}</div>
-    <div class="tile"><div class="tl">Attempts</div>1 of ${form.cap}</div>
+    <div class="tile"><div class="tl">Redos</div>${job?(job.redo_count||0):0} so far</div>
     <div class="tile wide"><div class="tl">Checklist</div>${CHECKS.map(x=>esc(x[0])).join("<br>")}</div></div>`;
   if(c.arch==="chat" && s===1) inner = `<div class="chatlog">
     <div class="bubble">Damage job on the ARZOPA photo. What kind of job is it, in your words?</div>
@@ -412,26 +413,25 @@ function wireScreen(el, c){
   const si=el.querySelector("#styleIn"); if(si) si.addEventListener("input",()=>{ form.style=si.value; });
   el.querySelectorAll("[data-sev]").forEach(r=>r.addEventListener("click",()=>{ form.severity=r.dataset.sev; renderFlow(); }));
   const q=el.querySelector("#qSw"); if(q) q.addEventListener("click",()=>{ form.questions=!form.questions; renderFlow(); });
-  const cm=el.querySelector("#capMinus"); if(cm) cm.addEventListener("click",()=>{ form.cap=Math.max(1,form.cap-1); renderFlow(); });
-  const cp=el.querySelector("#capPlus"); if(cp) cp.addEventListener("click",()=>{ form.cap=Math.min(9,form.cap+1); renderFlow(); });
   const sb=el.querySelector("#sendBtn"); if(sb) sb.addEventListener("click", sendJob);
   const bt=el.querySelector("#baToggle"); if(bt) bt.addEventListener("click",()=>{ showAfter=!showAfter; renderFlow(); });
   el.querySelectorAll("[data-reason]").forEach(b=>b.addEventListener("click",()=>{ selReason=b.dataset.reason; renderFlow(); }));
-  const rb=el.querySelector("#reopenBtn"); if(rb) rb.addEventListener("click", rejectJob);
+  const rb=el.querySelector("#redoBtn"); if(rb) rb.addEventListener("click", redoJob);
+  const rw=el.querySelector("#redoWhy"); if(rw) rw.addEventListener("input",()=>{ if(rw.value.trim()) selReason=null; });
 }
 function updateJobStrip(){
   if(!job){ $("jobNo").textContent="not filed yet"; $("jobStatus").textContent="Draft"; return; }
   $("jobNo").textContent="#"+job.id;
-  $("jobStatus").textContent = job.status==="completed" ? "Finished" : job.status==="rejected" ? "Rejected · "+(job.rejection_reason||"") : "Working · "+job.stage;
+  $("jobStatus").textContent = job.status==="completed" ? "Finished"+(job.redo_count?" · "+job.redo_count+" redo"+(job.redo_count>1?"s":""):"") : "Working · "+job.stage;
 }
 async function sendJob(){
   const descEl=$("descText");
   const payload={concept:CONCEPTS[cur].n, jobType:form.jobType, damageStyle:form.style, severity:form.severity,
-    attemptsCap:form.cap, questions:form.questions, description:descEl?descEl.value:BRIEF};
+    questions:form.questions, description:descEl?descEl.value:BRIEF};
   try{
     job=await api("/api/editphoto/jobs",{method:"POST", body:JSON.stringify(payload)});
   }catch(e){
-    job={id:"local", status:"working", stage:"research", attempts_cap:form.cap};
+    job={id:"local", status:"working", stage:"research"};
   }
   step=3; animateStep(1); startPoll();
 }
@@ -447,11 +447,14 @@ function startPoll(){
     }catch(e){ /* keep polling */ }
   }, 1200);
 }
-async function rejectJob(){
-  if(!job || !selReason) return;
-  try{ job=await api("/api/editphoto/jobs/"+job.id+"/reject",{method:"POST", body:JSON.stringify({reason:selReason})}); }
-  catch(e){ job.status="rejected"; job.rejection_reason=selReason; }
-  renderFlow();
+async function redoJob(){
+  if(!job) return;
+  const whyEl=$("redoWhy");
+  const why=(whyEl && whyEl.value.trim()) || selReason;
+  if(!why){ if(whyEl) whyEl.focus(); return; }
+  try{ job=await api("/api/editphoto/jobs/"+job.id+"/redo",{method:"POST", body:JSON.stringify({reason:why})}); }
+  catch(e){ job.status="working"; job.stage="research"; }
+  selReason=null; step=3; animateStep(1); startPoll();
 }
 $("backBtn").addEventListener("click",()=>{ if(step>0){ step--; animateStep(-1);} });
 $("fwdBtn").addEventListener("click",()=>{ if(step<4){ step++; animateStep(1); if(step===3 && job && job.status==="working") startPoll(); } });

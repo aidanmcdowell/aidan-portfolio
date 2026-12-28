@@ -80,7 +80,7 @@ export async function onRequest(context) {
         return json({ picks: (rows.results || []).map(r => r.concept) });
       }
 
-      if (rest[1] === "jobs" && method === "POST") {
+      if (rest[1] === "jobs" && !rest[2] && method === "POST") {
         const body = await request.json();
         const now = new Date().toISOString();
         const locks = "panel color and finish; desk and wall; bezel; lighting; geometry; aspect ratio; every other object";

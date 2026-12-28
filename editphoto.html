@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Edit Tool · Design Concepts</title>
+<style>
+  :root{
+    --bg:#101014; --panel:#17171d; --panel2:#1e1e26; --ink:#f2f0ea; --dim:#9a97a3;
+    --line:#2b2b35; --champ:#d8b98a; --ok:#7fc97f; --bad:#e06c60;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--bg); color:var(--ink); font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{padding:22px 18px 60px; max-width:1180px; margin:0 auto;}
+  header.top{display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 18px; margin-bottom:6px}
+  header.top h1{font-size:22px; font-weight:700; letter-spacing:.01em}
+  header.top .sub{color:var(--dim); font-size:13px}
+  header.top .pickcount{margin-left:auto; font-size:13px; color:var(--champ)}
+  .idea-line{color:var(--dim); font-size:14px; line-height:1.5; max-width:860px; margin:8px 0 14px}
+  .idea-line b{color:var(--ink)}
+
+  .indexbar{display:flex; align-items:center; gap:10px; margin:14px 0 6px; flex-wrap:wrap}
+  .indexbar .lbl{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+  .seg{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden}
+  .seg button{background:transparent; color:var(--dim); border:0; padding:6px 14px; font-size:12.5px; cursor:pointer; transition:all .3s}
+  .seg button.on{background:var(--champ); color:#171310; font-weight:600}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 20px}
+  .chip{border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:10px; padding:7px 11px; font-size:12.5px; cursor:pointer; display:flex; gap:8px; align-items:center; transition:border-color .3s, background .3s}
+  .chip:hover{border-color:var(--champ)}
+  .chip.on{border-color:var(--champ); background:var(--panel2)}
+  .chip .no{color:var(--dim); font-variant-numeric:tabular-nums}
+  .chip .rk{font-size:10.5px; color:#171310; background:var(--champ); border-radius:99px; padding:1px 7px; font-weight:700}
+  .chip .pk{color:var(--champ); font-size:11px}
+
+  .stage{display:grid; grid-template-columns:300px 1fr; gap:26px; align-items:start}
+  @media (max-width:820px){ .stage{grid-template-columns:1fr} }
+  .meta h2{font-size:26px; line-height:1.15; margin:2px 0 8px}
+  .meta .badges{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+  .badge{font-size:11px; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line); border-radius:99px; padding:4px 10px; color:var(--dim)}
+  .badge.rank{border-color:var(--champ); color:var(--champ)}
+  .badge.picked{border-color:var(--ok); color:var(--ok)}
+  .meta p.idea{color:var(--dim); font-size:14.5px; line-height:1.6}
+  .meta .navrow{display:flex; gap:8px; margin-top:18px; flex-wrap:wrap}
+  .btn{border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:10px; padding:9px 16px; font-size:13.5px; cursor:pointer; transition:all .3s}
+  .btn:hover{border-color:var(--champ)}
+  .btn.primary{background:var(--champ); color:#171310; border-color:var(--champ); font-weight:600}
+  .btn.pickbtn.on{border-color:var(--ok); color:var(--ok)}
+  .meta .conceptof{font-size:12px; color:var(--dim); letter-spacing:.1em; text-transform:uppercase}
+
+  /* ---------- phone ---------- */
+  .phonewrap{display:flex; justify-content:center}
+  .phone{
+    --pbg:#fff; --pink:#141414; --pdim:#6f6f6f; --pline:#e4e1da; --pacc:#8a6c33; --pcard:#faf8f4;
+    width:378px; max-width:94vw; height:720px; max-height:82vh; border-radius:38px; border:1px solid #000;
+    background:var(--pbg); color:var(--pink); overflow:hidden; position:relative;
+    box-shadow:0 24px 60px rgba(0,0,0,.5); display:flex; flex-direction:column;
+    font-size:14px;
+  }
+  .phone .notch{height:26px; display:flex; align-items:center; justify-content:center; flex:0 0 auto}
+  .phone .notch i{width:92px; height:20px; background:#111; border-radius:99px; display:block}
+  .phone .jobstrip{flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; padding:7px 16px; border-top:1px solid var(--pline); border-bottom:1px solid var(--pline); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--pdim); background:var(--pcard)}
+  .phone .jobstrip b{color:var(--pink)}
+  .screens{flex:1 1 auto; position:relative; overflow:hidden}
+  .screen{position:absolute; inset:0; padding:18px; overflow-y:auto; opacity:0; transform:translateX(26px); pointer-events:none; transition:opacity .45s cubic-bezier(.32,.72,0,1), transform .45s cubic-bezier(.32,.72,0,1)}
+  .screen.cur{opacity:1; transform:translateX(0); pointer-events:auto}
+  .screen.left{transform:translateX(-26px)}
+  .screen h3{font-size:19px; margin-bottom:4px}
+  .screen .lede{color:var(--pdim); font-size:13px; line-height:1.5; margin-bottom:14px}
+  .stepfoot{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid var(--pline); background:var(--pbg)}
+  .stepfoot .dots{display:flex; gap:5px; margin:0 auto}
+  .stepfoot .dots i{width:6px; height:6px; border-radius:99px; background:var(--pline); display:block; transition:all .3s}
+  .stepfoot .dots i.on{background:var(--pacc); width:18px}
+  .pbtn{border:1px solid var(--pline); background:var(--pcard); color:var(--pink); border-radius:99px; padding:8px 16px; font-size:13px; cursor:pointer; transition:all .3s}
+  .pbtn.primary{background:var(--pacc); border-color:var(--pacc); color:#fff; font-weight:600}
+  .pbtn:disabled{opacity:.4; cursor:default}
+
+  .photobox{border:1px solid var(--pline); border-radius:14px; overflow:hidden; background:var(--pcard)}
+  .photobox svg{display:block; width:100%; height:auto}
+  .photobox .cap{padding:8px 12px; font-size:12px; color:var(--pdim); display:flex; justify-content:space-between}
+  .dropzone{margin-top:12px; border:1.5px dashed var(--pline); border-radius:14px; padding:16px; text-align:center; color:var(--pdim); font-size:13px}
+  .field{margin-bottom:14px}
+  .field .fl{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--pdim); margin-bottom:7px}
+  .radios{display:grid; gap:7px}
+  .radio{display:flex; align-items:center; gap:10px; border:1px solid var(--pline); background:var(--pcard); border-radius:11px; padding:10px 12px; cursor:pointer; font-size:13.5px; transition:all .25s}
+  .radio i{width:16px; height:16px; border-radius:99px; border:2px solid var(--pdim); flex:0 0 auto; position:relative}
+  .radio.on{border-color:var(--pacc)}
+  .radio.on i{border-color:var(--pacc)}
+  .radio.on i:after{content:""; position:absolute; inset:2.5px; border-radius:99px; background:var(--pacc)}
+  .switchrow{display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--pline); background:var(--pcard); border-radius:11px; padding:10px 12px; margin-bottom:7px; font-size:13.5px}
+  .switchrow small{display:block; color:var(--pdim); font-size:11.5px; margin-top:2px}
+  .sw{width:42px; height:24px; border-radius:99px; background:var(--pline); position:relative; flex:0 0 auto; transition:background .3s}
+  .sw:after{content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:99px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .3s cubic-bezier(.32,.72,0,1)}
+  .sw.on{background:var(--pacc)} .sw.on:after{left:21px}
+  .locklist{border:1px solid var(--pline); border-radius:11px; padding:11px 12px; font-size:12.5px; line-height:1.65; color:var(--pdim); background:var(--pcard)}
+  .locklist b{color:var(--pink)}
+  textarea.desc{width:100%; min-height:110px; border:1px solid var(--pline); border-radius:12px; background:var(--pcard); color:var(--pink); padding:12px; font:inherit; font-size:14px; line-height:1.55; resize:vertical}
+  .summaryline{border:1px solid var(--pline); border-radius:11px; padding:11px 12px; font-size:12.5px; line-height:1.6; color:var(--pdim); background:var(--pcard); margin-top:12px}
+  .summaryline b{color:var(--pink)}
+  .prog{height:8px; border-radius:99px; background:var(--pline); overflow:hidden; margin:14px 0 8px}
+  .prog i{display:block; height:100%; width:0; background:var(--pacc); border-radius:99px; transition:width 1.1s cubic-bezier(.32,.72,0,1)}
+  .stageline{display:flex; justify-content:space-between; font-size:12px; color:var(--pdim); margin-bottom:16px}
+  .check{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--pline); font-size:13.5px}
+  .check:last-child{border-bottom:0}
+  .check .mk{flex:0 0 auto; width:20px; height:20px; border-radius:99px; border:1.5px solid var(--pline); display:flex; align-items:center; justify-content:center; font-size:11px; color:transparent; transition:all .4s}
+  .check.pass .mk{background:var(--pacc); border-color:var(--pacc); color:#fff}
+  .check small{display:block; color:var(--pdim); font-size:11.5px}
+  .ba{position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--pline)}
+  .ba svg{display:block; width:100%; height:auto}
+  .ba .after{position:absolute; inset:0; opacity:0; transition:opacity .6s ease}
+  .ba.showafter .after{opacity:1}
+  .ba .tag{position:absolute; top:10px; left:10px; background:rgba(10,10,10,.72); color:#fff; font-size:11px; padding:3px 9px; border-radius:99px; letter-spacing:.06em}
+  .rejectgrid{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px}
+  .rejectgrid button{border:1px solid var(--pline); background:var(--pcard); color:var(--pink); border-radius:10px; padding:9px 8px; font-size:12.5px; cursor:pointer; transition:all .25s}
+  .rejectgrid button.on{border-color:var(--bad); color:var(--bad)}
+  .noteline{font-size:12.5px; color:var(--pdim); line-height:1.55; margin-top:10px}
+  .noteline b{color:var(--bad)}
+
+  /* per-concept phone themes */
+  .phone[data-theme="bench"]{--pbg:#17110d; --pink:#f3e7d3; --pdim:#a68f6d; --pline:#3a2c1c; --pacc:#d84f35; --pcard:#201913; font-family:ui-monospace,Menlo,monospace}
+  .phone[data-theme="rail"]{--pbg:#f7f7f5; --pink:#161616; --pdim:#757575; --pline:#e3e3de; --pacc:#161616; --pcard:#fff}
+  .phone[data-theme="ticket"]{--pbg:#f4efe4; --pink:#26221a; --pdim:#8a7f63; --pline:#d9d0b8; --pacc:#26221a; --pcard:#efe8d6; font-family:ui-monospace,Menlo,monospace}
+  .phone[data-theme="film"]{--pbg:#101010; --pink:#eee; --pdim:#9a9a9a; --pline:#2c2c2c; --pacc:#e8c15a; --pcard:#181818}
+  .phone[data-theme="chat"]{--pbg:#f2f2f7; --pink:#141414; --pdim:#7a7a84; --pline:#e2e2e8; --pacc:#0a6cff; --pcard:#fff}
+  .phone[data-theme="console"]{--pbg:#050805; --pink:#b6ffb0; --pdim:#5da356; --pline:#1d3319; --pacc:#57e657; --pcard:#081008; font-family:ui-monospace,Menlo,monospace}
+  .phone[data-theme="gallery"]{--pbg:#fff; --pink:#111; --pdim:#8b8b8b; --pline:#eee; --pacc:#111; --pcard:#fff}
+  .phone[data-theme="sheet"]{--pbg:#20242a; --pink:#141414; --pdim:#6f6f6f; --pline:#e4e1da; --pacc:#141414; --pcard:#faf8f4}
+  .phone[data-theme="form"]{--pbg:#f2f2f7; --pink:#141414; --pdim:#7a7a84; --pline:#e2e2e8; --pacc:#0a6cff; --pcard:#fff}
+  .phone[data-theme="dial"]{--pbg:#fffdf6; --pink:#191407; --pdim:#8a7c55; --pline:#eadfc2; --pacc:#c9962e; --pcard:#fff}
+  .phone[data-theme="bento"]{--pbg:#f4f4f2; --pink:#161616; --pdim:#7c7c7c; --pline:#e6e6e2; --pacc:#161616; --pcard:#fff}
+  .phone[data-theme="editorial"]{--pbg:#fbf7ee; --pink:#1d1a14; --pdim:#8b8172; --pline:#e7ddc8; --pacc:#7a2e1d; --pcard:#fff; font-family:Georgia,"Times New Roman",serif}
+  .phone[data-theme="blueprint"]{--pbg:#123a6b; --pink:#eaf3ff; --pdim:#9db9dd; --pline:#2c5b96; --pacc:#ffd34d; --pcard:#17467c; font-family:ui-monospace,Menlo,monospace}
+  .phone[data-theme="notes"]{--pbg:#f7f1de; --pink:#2c2618; --pdim:#8d8163; --pline:#ddd2ae; --pacc:#37503a; --pcard:#fdfaf0; font-family:"Segoe Print",Georgia,serif}
+  .phone[data-theme="night"]{--pbg:#06060c; --pink:#e8f6ff; --pdim:#7f8ba0; --pline:#23233a; --pacc:#22d3ee; --pcard:#0c0c18; box-shadow:0 0 44px rgba(34,211,238,.25), 0 24px 60px rgba(0,0,0,.5)}
+  .phone[data-theme="porcelain"]{--pbg:#faf6ee; --pink:#2e241a; --pdim:#9a7d5f; --pline:#e6dcc8; --pacc:#8a6c33; --pcard:#fffdf8}
+  .phone[data-theme="charcoal"]{--pbg:#1b1b1e; --pink:#ece7dd; --pdim:#97907f; --pline:#33322f; --pacc:#c9a25e; --pcard:#232326}
+  .phone[data-theme="print"]{--pbg:#f6f3ec; --pink:#22201b; --pdim:#8d8776; --pline:#ddd8c8; --pacc:#22201b; --pcard:#fffef9; font-family:ui-monospace,Menlo,monospace}
+  .phone[data-theme="command"]{--pbg:#0e0f13; --pink:#eef0f4; --pdim:#8b93a3; --pline:#262a33; --pacc:#e8e8e8; --pcard:#15171d}
+  .phone[data-theme="atlas"]{--pbg:#f7f5f0; --pink:#17150f; --pdim:#7d7663; --pline:#e5dfd0; --pacc:#17150f; --pcard:#fff}
+
+  /* archetype structures */
+  .railwrap{display:flex; gap:0; height:100%}
+  .railside{flex:0 0 52px; border-right:1px solid var(--pline); display:flex; flex-direction:column; align-items:center; padding-top:16px; gap:18px; background:var(--pcard)}
+  .railside i{width:26px; height:26px; border-radius:99px; border:1.5px solid var(--pline); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:11.5px; color:var(--pdim); transition:all .3s}
+  .railside i.on{border-color:var(--pacc); background:var(--pacc); color:#fff}
+  .railmain{flex:1; position:relative; overflow:hidden}
+  .perf{border-top:2px dashed var(--pline); margin:14px -18px 0; padding:12px 18px 0}
+  .chatlog{display:flex; flex-direction:column; gap:9px}
+  .bubble{max-width:86%; padding:10px 13px; border-radius:16px; font-size:13.5px; line-height:1.5; background:var(--pcard); border:1px solid var(--pline); align-self:flex-start; border-bottom-left-radius:5px}
+  .bubble.me{align-self:flex-end; background:var(--pacc); color:#fff; border-color:var(--pacc); border-bottom-left-radius:16px; border-bottom-right-radius:5px}
+  .chiprow{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
+  .chiprow button{border:1px solid var(--pacc); color:var(--pacc); background:transparent; border-radius:99px; padding:6px 12px; font-size:12.5px; cursor:pointer}
+  .logline{font-size:12.5px; line-height:1.9; color:var(--pdim)}
+  .logline b{color:var(--pink)}
+  .bentogrid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .tile{border:1px solid var(--pline); background:var(--pcard); border-radius:14px; padding:12px; font-size:12.5px; min-height:86px}
+  .tile .tl{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--pdim); margin-bottom:6px}
+  .tile.wide{grid-column:1 / -1}
+  .cmdbar{display:flex; align-items:center; gap:9px; border:1.5px solid var(--pacc); border-radius:12px; padding:12px 14px; font-size:14px; background:var(--pcard); margin-bottom:14px}
+  .cmdbar .cur{width:8px; height:18px; background:var(--pacc); animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .sheetcard{background:var(--pbg); border-radius:20px 20px 0 0; margin:120px -18px -18px; padding:18px; box-shadow:0 -14px 34px rgba(0,0,0,.35); min-height:calc(100% - 102px)}
+  .atlasphoto{position:sticky; top:0; z-index:2; margin:-18px -18px 14px; border-bottom:1px solid var(--pline)}
+  .bigq{font-size:25px; line-height:1.25; font-weight:700; margin-bottom:8px}
+  .stamp{display:inline-block; border:2px solid var(--pacc); color:var(--pacc); border-radius:6px; padding:2px 10px; font-size:11px; letter-spacing:.14em; transform:rotate(-4deg); font-weight:700}
+  .fadewrap{transition:opacity .5s ease-out, transform .5s ease-out}
+  .fadeout{opacity:0; transform:translateY(10px)}
+  @media (prefers-reduced-motion: reduce){
+    .screen, .prog i, .ba .after, .fadewrap, .sw, .sw:after{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Photo Edit Tool</h1>
+  <span class="sub">Design concepts · the ARZOPA job, twenty ways</span>
+  <span class="pickcount" id="pickCount"></span>
+</header>
+<p class="idea-line">One real job runs through every concept: a realistic crack in the ARZOPA monitor photo, damage style and severity as the dial, everything else locked. Send on the Describe screen files a real job record; Working runs off it; Finished arrives from it. Picks save to this site and Muse reads them back.</p>
+
+<div class="indexbar">
+  <span class="lbl">Index</span>
+  <div class="seg" role="tablist">
+    <button id="segNum" class="on">By number</button>
+    <button id="segRank">By rank</button>
+  </div>
+  <span class="lbl" id="rankNote">Muse's functionality ranking</span>
+</div>
+<div class="chips" id="chips"></div>
+
+<div class="stage">
+  <div class="meta fadewrap" id="metaBox">
+    <div class="conceptof" id="conceptOf"></div>
+    <h2 id="cName"></h2>
+    <div class="badges" id="cBadges"></div>
+    <p class="idea" id="cIdea"></p>
+    <div class="navrow">
+      <button class="btn" id="prevBtn">Previous</button>
+      <button class="btn" id="nextBtn">Next</button>
+      <button class="btn pickbtn" id="pickBtn">Pick this concept</button>
+    </div>
+    <div class="navrow">
+      <span class="sub" style="color:var(--dim); font-size:12.5px" id="pickState"></span>
+    </div>
+  </div>
+  <div class="phonewrap fadewrap" id="phoneBox">
+    <div class="phone" id="phone">
+      <div class="notch"><i></i></div>
+      <div class="jobstrip"><span>Job <b id="jobNo">not filed yet</b></span><span id="jobStatus">Draft</span></div>
+      <div class="screens" id="screens"></div>
+      <div class="stepfoot">
+        <button class="pbtn" id="backBtn">Back</button>
+        <div class="dots" id="dots"></div>
+        <button class="pbtn primary" id="fwdBtn">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const CONCEPTS=[
+ {n:1,name:"Darkroom Bench",rank:7,theme:"bench",arch:"bench",idea:"The tool as a darkroom bench: the photo sits huge under a safelight-red accent, settings are bench switches, and verifying is a checklist stamped pass by pass."},
+ {n:2,name:"Left Rail",rank:6,theme:"rail",arch:"rail",idea:"A permanent numbered rail down the left edge carries you through the five steps; the photo stays a quiet thumbnail so the settings get the room."},
+ {n:3,name:"Job Ticket",rank:9,theme:"ticket",arch:"ticket",idea:"Every submission is a printed work ticket: perforated review stub, mono type, and the finished screen hands you the ticket back stamped with the check results."},
+ {n:4,name:"Contact Sheet",rank:13,theme:"film",arch:"film",idea:"The job is a strip of film: each screen is a frame, processing is the frame being developed, and the finished frame sits beside the original for a side-by-side read."},
+ {n:5,name:"Ask Muse",rank:11,theme:"chat",arch:"chat",idea:"No forms at all: the whole tool is a chat thread with Muse. Settings arrive as tappable reply chips, processing is Muse narrating the verify loop, questions land in the thread."},
+ {n:6,name:"Verify Console",rank:8,theme:"console",arch:"console",idea:"A console for the verify loop itself: green-on-black log lines stream the research, each attempt, and the exact check that failed before the method changed."},
+ {n:7,name:"Gallery Wall",rank:18,theme:"gallery",arch:"gallery",idea:"Gallery white and almost no chrome: the photo is the exhibit, settings are captions under it, and the finished screen is just the piece, huge, with its verdict."},
+ {n:8,name:"Bottom Sheet",rank:4,theme:"sheet",arch:"sheet",idea:"Your photo never leaves the screen: it fills the frame and each step is a sheet that slides up over it, so you always see what the settings are acting on."},
+ {n:9,name:"Settings Form",rank:2,theme:"form",arch:"form",idea:"Deliberately boring in the best way: a grouped settings form like the one already in your phone, so there is nothing new to learn and every lock is one glance away."},
+ {n:10,name:"One Dial",rank:1,theme:"dial",arch:"dial",idea:"Built around your rule that only the named dial moves: one huge question per screen, giant controls, and the lock list stated in plain words before anything is sent."},
+ {n:11,name:"Bento Board",rank:5,theme:"bento",arch:"bento",idea:"The job as a board of tiles: photo tile, locks tile, attempts tile, checklist tile. Processing is the tiles updating live; nothing hides behind a step you have to visit."},
+ {n:12,name:"Editorial",rank:19,theme:"editorial",arch:"editorial",idea:"The submission reads like a magazine piece: serif headlines, the brief set as body copy, and the verdict delivered as a review of the finished picture."},
+ {n:13,name:"Blueprint",rank:12,theme:"blueprint",arch:"blueprint",idea:"The edit treated as an engineering drawing: blueprint blue, measured annotations, geometry facts (rows, orientation, aspect) read off the photo and checked like tolerances."},
+ {n:14,name:"Field Notes",rank:15,theme:"notes",arch:"notes",idea:"A field notebook for the job: the brief in handwriting-adjacent type, settings as checklist lines you tick off, and the result pasted in with its inspection notes."},
+ {n:15,name:"Night Shift",rank:20,theme:"night",arch:"night",idea:"A neon night mode for the jobs you send at 1 AM: black glass, cyan and magenta light, and a glowing progress ring while Muse works the verify loop."},
+ {n:16,name:"Porcelain",rank:16,theme:"porcelain",arch:"porcelain",idea:"Porcelain linen light mode: soft warm white, hairline borders, the photo presented like a print on a studio table, every control calm and labelled."},
+ {n:17,name:"Charcoal Studio",rank:17,theme:"charcoal",arch:"charcoal",idea:"The dark pair to Porcelain: deep charcoal, the same calm structure, built for reviewing results at night without the screen glaring back."},
+ {n:18,name:"Print Shop",rank:14,theme:"print",arch:"print",idea:"Everything is a printed slip: settings print as a receipt, processing prints line by line, and the finished job is a proof sheet with the measurements on it."},
+ {n:19,name:"Command Bar",rank:10,theme:"command",arch:"command",idea:"One command bar runs the tool: type or tap the edit, settings resolve into a summary line you can edit in place, and sending is a single keystroke-style button."},
+ {n:20,name:"Split Atlas",rank:3,theme:"atlas",arch:"atlas",idea:"The photo never scrolls away: it is pinned to the top half on every screen while settings, the brief, and the checklist work underneath it, always in context."}
+];
+const STEPS=["Upload","Settings","Describe","Working","Finished"];
+const CHECKS=[
+ ["Crack physics matches a matte IPS panel","channels branch like fractured glass over a matte layer, no glossy shine"],
+ ["One origin, channels branch from it","no second impact point, no uniform crackle"],
+ ["Nothing outside the screen changed","desk, wall, bezel and lighting identical to the original"],
+ ["Geometry and aspect untouched","frame proportions and screen rectangle measured equal"],
+ ["Damage sits on the panel, not the scene","no cracks on the bezel, no glow, nothing invented"]];
+const REASONS=["Damage looks wrong","Scene changed","Too much","Too little","Design not exact","Other"];
+const BRIEF="Put a realistic crack in the ARZOPA monitor screen. Matte IPS panel, one impact point with channels branching from it. Nothing else in the photo changes.";
+
+function photoSVG(cracked, uid){
+  const crack = cracked ? `<g stroke="#e8e8e8" stroke-width="1.6" fill="none" opacity="0.95">
+    <path d="M150 62 L118 96 L126 128 L96 158"/><path d="M150 62 L182 92 L176 130 L206 164"/>
+    <path d="M150 62 L150 108 L132 150"/><path d="M150 62 L104 74 L64 66"/><path d="M150 62 L196 52 L232 66"/>
+    <path d="M118 96 L78 116"/><path d="M182 92 L224 108"/><circle cx="150" cy="62" r="4" fill="#fff" stroke="none"/>
+    <path d="M126 128 L104 128" stroke-width="1"/><path d="M176 130 L196 142" stroke-width="1"/></g>` : "";
+  return `<svg viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARZOPA monitor photo">
+    <rect width="300" height="190" fill="#2b2f36"/>
+    <rect x="0" y="150" width="300" height="40" fill="#1d2025"/>
+    <rect x="38" y="18" width="224" height="128" rx="7" fill="#0c0e12"/>
+    <rect x="45" y="25" width="210" height="114" rx="3" fill="#3d4b5c"/>
+    <rect x="45" y="25" width="210" height="114" rx="3" fill="url(#g${uid})"/>
+    <defs><linearGradient id="g${uid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b7186"/><stop offset="1" stop-color="#2e3a47"/></linearGradient></defs>
+    ${crack}
+    <rect x="140" y="146" width="20" height="16" fill="#0c0e12"/>
+    <path d="M112 168 h76 l10 10 h-96 z" fill="#0c0e12"/>
+    <text x="150" y="143" font-size="7" fill="#9fb2c5" text-anchor="middle" font-family="monospace">ARZOPA</text>
+  </svg>`;
+}
+
+let cur=0, step=0, sortMode="num", picks=new Set();
+let job=null, pollTimer=null, showAfter=false, selReason=null;
+let form={style:"Single impact", severity:"Surface only", cap:5, questions:true};
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function api(path, opts){
+  const r=await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts||{}));
+  if(!r.ok) throw new Error("api "+r.status);
+  return r.json();
+}
+
+/* ---------- index ---------- */
+function renderChips(){
+  const list = sortMode==="num" ? [...CONCEPTS].sort((a,b)=>a.n-b.n) : [...CONCEPTS].sort((a,b)=>a.rank-b.rank);
+  $("chips").innerHTML = list.map(c=>
+    `<button class="chip ${c.n===CONCEPTS[cur].n?"on":""}" data-n="${c.n}">
+       <span class="no">${String(c.n).padStart(2,"0")}</span> ${esc(c.name)}
+       <span class="rk">#${c.rank}</span>${picks.has(c.n)?'<span class="pk">Picked</span>':""}
+     </button>`).join("");
+  document.querySelectorAll(".chip").forEach(ch=>ch.addEventListener("click",()=>goConcept(CONCEPTS.findIndex(c=>c.n===Number(ch.dataset.n)))));
+  $("segNum").classList.toggle("on", sortMode==="num");
+  $("segRank").classList.toggle("on", sortMode==="rank");
+  $("pickCount").textContent = picks.size ? picks.size+" picked" : "";
+}
+$("segNum").addEventListener("click",()=>{sortMode="num"; renderChips()});
+$("segRank").addEventListener("click",()=>{sortMode="rank"; renderChips()});
+
+/* ---------- flow screens ---------- */
+function lockListHTML(){
+  return `<div class="locklist"><b>Locked, nothing else moves:</b> panel color and finish · desk and wall · bezel · lighting · geometry · aspect ratio · every other object in the photo.</div>`;
+}
+function settingsHTML(c){
+  const styles=["Single impact","Edge drop","Accumulated stress","Uniform crackle"];
+  const sevs=["Surface only","Deep, panel dead"];
+  return `<div class="field"><div class="fl">Job type</div>
+    <div class="radio on"><i></i>Damage and realism</div></div>
+    <div class="field"><div class="fl">Damage style · the dial</div><div class="radios">
+    ${styles.map(s=>`<div class="radio ${form.style===s?"on":""}" data-style="${s}"><i></i>${s}</div>`).join("")}</div></div>
+    <div class="field"><div class="fl">Severity</div><div class="radios">
+    ${sevs.map(s=>`<div class="radio ${form.severity===s?"on":""}" data-sev="${s}"><i></i>${s}</div>`).join("")}</div></div>
+    <div class="switchrow"><span>Clarifying questions<small>Muse may ask up to 5 before starting</small></span><span class="sw ${form.questions?"on":""}" id="qSw"></span></div>
+    <div class="switchrow"><span>Attempts cap<small>ARZOPA took exactly 5</small></span><span><button class="pbtn" id="capMinus">−</button> <b id="capVal">${form.cap}</b> <button class="pbtn" id="capPlus">+</button></span></div>
+    <div class="switchrow"><span>Nothing-else-changes lock<small>Always on for your jobs</small></span><span class="sw on"></span></div>
+    <div class="switchrow"><span>Verification gate<small>Processing cannot finish until the checks pass</small></span><span class="sw on"></span></div>
+    ${lockListHTML()}`;
+}
+function uploadHTML(c){
+  return `<div class="photobox">${photoSVG(false,"u"+c.n)}<div class="cap"><span>arzopa-desk.jpg</span><span>4032 × 3024</span></div></div>
+  <div class="dropzone">Drop a photo, or tap to choose<br><span style="font-size:12px">References: product listing screenshot · identity references</span></div>
+  <div class="field" style="margin-top:14px"><div class="fl">Job type</div><div class="radio on"><i></i>Damage and realism</div>
+  <div class="radios" style="margin-top:7px"><div class="radio"><i></i>Face and expression</div><div class="radio"><i></i>Packaging swap</div><div class="radio"><i></i>Document recreation</div></div></div>`;
+}
+function describeHTML(c){
+  return `<div class="field"><div class="fl">Describe the edit, in your words</div>
+  <textarea class="desc" id="descText">${esc(BRIEF)}</textarea></div>
+  <div class="summaryline"><b>Changes:</b> crack in the screen only · style ${esc(form.style).toLowerCase()} · ${esc(form.severity).toLowerCase()}.<br><b>Locked:</b> everything else in the photo.</div>
+  <button class="pbtn primary" id="sendBtn" style="width:100%; margin-top:14px; padding:13px">Send to Muse</button>
+  <p class="noteline">Sending files a real job record with these settings. Working runs off that record, and the finished screen arrives from it.</p>`;
+}
+function workingHTML(c){
+  const st = job ? job.stage : "research";
+  const pct = st==="research"?22 : st==="generate"?55 : st==="verify"?84 : 100;
+  const label = st==="research"?"Researching the real panel" : st==="generate"?"Generating, attempt 1 of "+(job?job.attempts_cap:5) : st==="verify"?"Verifying, zoomed, check by check":"Complete";
+  let extra="";
+  if(c.arch==="console") extra=`<div style="margin-top:14px">${["research · ARZOPA Z3FC, matte IPS, glass over matte layer","generate · attempt 1, crop method armed if a check fails","verify · crack physics ... pending"].map(l=>`<div class="logline">&gt; <b>${esc(l)}</b></div>`).join("")}</div>`;
+  if(c.arch==="chat") extra=`<div class="chatlog" style="margin-top:14px"><div class="bubble">Job ${job?job.id:""} is on my bench. Researching the real ARZOPA panel first, then generating, then verifying zoomed before anything reaches you.</div></div>`;
+  return `<div class="prog"><i style="width:${pct}%"></i></div>
+  <div class="stageline"><span>${esc(label)}</span><span>${pct}%</span></div>
+  ${CHECKS.map((x,i)=>`<div class="check ${job&&job.status==="completed"?"pass":""}"><span class="mk">✓</span><span>${esc(x[0])}<small>${esc(x[1])}</small></span></div>`).join("")}
+  ${extra}`;
+}
+function finishedHTML(c){
+  if(!job || job.status!=="completed" && job.status!=="rejected"){
+    return `<p class="lede">Nothing finished yet. Send the job from the Describe screen and this screen arrives on its own when the record completes.</p>`;
+  }
+  const rej = job.status==="rejected";
+  return `<div class="ba ${showAfter?"showafter":""}">${photoSVG(false,"b"+c.n)}
+    <div class="after">${photoSVG(true,"a"+c.n)}</div><span class="tag">${showAfter?"AFTER":"BEFORE"}</span></div>
+  <button class="pbtn" id="baToggle" style="margin-top:10px">${showAfter?"Show before":"Show after"}</button>
+  <span class="stamp" style="margin-left:10px">Verified</span>
+  <div style="margin-top:14px">${CHECKS.map(x=>`<div class="check pass"><span class="mk">✓</span><span>${esc(x[0])}<small>${esc(x[1])}</small></span></div>`).join("")}</div>
+  <div class="field" style="margin-top:16px"><div class="fl">Not right? Say why, it goes on the record</div>
+  <div class="rejectgrid">${REASONS.map(r=>`<button data-reason="${r}" class="${selReason===r?"on":""}">${r}</button>`).join("")}</div>
+  <button class="pbtn" id="reopenBtn" style="margin-top:10px" ${selReason?"":"disabled"}>Reopen job with this reason</button>
+  ${rej?`<p class="noteline">Job ${job.id} is <b>rejected: ${esc(job.rejection_reason||"")}</b>, attached to the record. Muse picks it up from there with the method changed.</p>`:""}
+  </div>`;
+}
+function screenHTML(c, s){
+  const t=STEPS[s];
+  let body="";
+  if(s===0) body=uploadHTML(c); else if(s===1) body=settingsHTML(c); else if(s===2) body=describeHTML(c);
+  else if(s===3) body=workingHTML(c); else body=finishedHTML(c);
+  const head = c.arch==="dial" && s!==3 ? `<div class="bigq">${t==="Upload"?"What photo are we working on?":t==="Settings"?"What kind of damage?":"Say it in your words."}</div>` : `<h3>${t}</h3>`;
+  const lede = s===0 ? `<p class="lede">The ARZOPA desk photo, the job every concept runs.</p>`
+    : s===1 ? `<p class="lede">One dial moves. Everything else is locked before anything is sent.</p>`
+    : s===2 ? `<p class="lede">Your words go into the job record verbatim.</p>`
+    : s===3 ? `<p class="lede">Research, generate, verify. A failed check changes the method, never a blind reroll.</p>`
+    : `<p class="lede">The result, its checks, and the rejection picker.</p>`;
+  let inner = head + lede + body;
+  if(c.arch==="sheet" && s>0) inner = `<div style="margin:-18px -18px 0">${photoSVG(false,"s"+c.n)}</div><div class="sheetcard">${head}${lede}${body}</div>`;
+  if(c.arch==="atlas") inner = `<div class="atlasphoto">${photoSVG(false,"p"+c.n)}</div>` + head + lede + body;
+  if(c.arch==="ticket" && s>=2) inner = inner + `<div class="perf"><span style="font-size:11px; letter-spacing:.1em">REVIEW STUB · KEEP WITH THE JOB</span></div>`;
+  if(c.arch==="bento" && s===3) inner = `<div class="bentogrid">
+    <div class="tile wide"><div class="tl">Photo</div>${photoSVG(true,"t"+c.n)}</div>
+    <div class="tile"><div class="tl">Stage</div>${job?esc(job.stage):"research"}</div>
+    <div class="tile"><div class="tl">Attempts</div>1 of ${form.cap}</div>
+    <div class="tile wide"><div class="tl">Checklist</div>${CHECKS.map(x=>esc(x[0])).join("<br>")}</div></div>`;
+  if(c.arch==="chat" && s===1) inner = `<div class="chatlog">
+    <div class="bubble">Damage job on the ARZOPA photo. What style of crack?</div>
+    <div class="chiprow">${["Single impact","Edge drop","Accumulated stress","Uniform crackle"].map(x=>`<button data-style="${x}">${x}</button>`).join("")}</div>
+    <div class="bubble me">${esc(form.style)}</div>
+    <div class="bubble">Locked in. Severity?</div>
+    <div class="chiprow">${["Surface only","Deep, panel dead"].map(x=>`<button data-sev="${x}">${x}</button>`).join("")}</div>
+    <div class="bubble me">${esc(form.severity)}</div>
+    <div class="bubble">Everything else stays locked. Describe it in your words when you are ready.</div></div>`;
+  if(c.arch==="command" && s===2) inner = `<div class="cmdbar"><span style="color:var(--pacc)">›</span> crack the ARZOPA screen, ${esc(form.style).toLowerCase()}, ${esc(form.severity).toLowerCase()}<span class="cur"></span></div>` + inner;
+  return inner;
+}
+function renderFlow(){
+  const c=CONCEPTS[cur];
+  const wrap=$("screens");
+  const mk=(s, cls)=>{ const d=document.createElement("div"); d.className="screen "+cls; d.innerHTML=screenHTML(c,s); return d; };
+  wrap.innerHTML="";
+  const el=mk(step,"cur"); wrap.appendChild(el);
+  wireScreen(el, c);
+  $("dots").innerHTML = STEPS.map((_,i)=>`<i class="${i===step?"on":""}"></i>`).join("");
+  $("backBtn").disabled = step===0;
+  $("fwdBtn").textContent = step===4 ? "Done" : step===2 ? "Describe done" : "Next";
+  if(step!==2) $("fwdBtn").textContent = step===4 ? "Done" : "Next";
+  updateJobStrip();
+}
+function animateStep(dir){
+  const c=CONCEPTS[cur];
+  const wrap=$("screens");
+  const old=wrap.querySelector(".screen.cur");
+  const el=document.createElement("div");
+  el.className="screen"; el.innerHTML=screenHTML(c,step);
+  el.style.transform = dir>0 ? "translateX(26px)" : "translateX(-26px)";
+  wrap.appendChild(el);
+  requestAnimationFrame(()=>{ el.classList.add("cur"); el.style.transform=""; if(old){ old.classList.remove("cur"); old.classList.add(dir>0?"left":""); setTimeout(()=>old.remove(), 480);} });
+  wireScreen(el, c);
+  $("dots").innerHTML = STEPS.map((_,i)=>`<i class="${i===step?"on":""}"></i>`).join("");
+  $("backBtn").disabled = step===0;
+  $("fwdBtn").textContent = step===4 ? "Done" : "Next";
+  updateJobStrip();
+}
+function wireScreen(el, c){
+  el.querySelectorAll("[data-style]").forEach(r=>r.addEventListener("click",()=>{ form.style=r.dataset.style; renderFlow(); }));
+  el.querySelectorAll("[data-sev]").forEach(r=>r.addEventListener("click",()=>{ form.severity=r.dataset.sev; renderFlow(); }));
+  const q=el.querySelector("#qSw"); if(q) q.addEventListener("click",()=>{ form.questions=!form.questions; renderFlow(); });
+  const cm=el.querySelector("#capMinus"); if(cm) cm.addEventListener("click",()=>{ form.cap=Math.max(1,form.cap-1); renderFlow(); });
+  const cp=el.querySelector("#capPlus"); if(cp) cp.addEventListener("click",()=>{ form.cap=Math.min(9,form.cap+1); renderFlow(); });
+  const sb=el.querySelector("#sendBtn"); if(sb) sb.addEventListener("click", sendJob);
+  const bt=el.querySelector("#baToggle"); if(bt) bt.addEventListener("click",()=>{ showAfter=!showAfter; renderFlow(); });
+  el.querySelectorAll("[data-reason]").forEach(b=>b.addEventListener("click",()=>{ selReason=b.dataset.reason; renderFlow(); }));
+  const rb=el.querySelector("#reopenBtn"); if(rb) rb.addEventListener("click", rejectJob);
+}
+function updateJobStrip(){
+  if(!job){ $("jobNo").textContent="not filed yet"; $("jobStatus").textContent="Draft"; return; }
+  $("jobNo").textContent="#"+job.id;
+  $("jobStatus").textContent = job.status==="completed" ? "Finished" : job.status==="rejected" ? "Rejected · "+(job.rejection_reason||"") : "Working · "+job.stage;
+}
+async function sendJob(){
+  const descEl=$("descText");
+  const payload={concept:CONCEPTS[cur].n, jobType:"Damage and realism", damageStyle:form.style, severity:form.severity,
+    attemptsCap:form.cap, questions:form.questions, description:descEl?descEl.value:BRIEF};
+  try{
+    job=await api("/api/editphoto/jobs",{method:"POST", body:JSON.stringify(payload)});
+  }catch(e){
+    job={id:"local", status:"working", stage:"research", attempts_cap:form.cap};
+  }
+  step=3; animateStep(1); startPoll();
+}
+function startPoll(){
+  clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{
+    if(!job || typeof job.id!=="number") return;
+    try{
+      const j=await api("/api/editphoto/jobs/"+job.id);
+      job=j; updateJobStrip();
+      if(step===3) renderFlow();
+      if(j.status==="completed"){ clearInterval(pollTimer); step=4; animateStep(1); }
+    }catch(e){ /* keep polling */ }
+  }, 1200);
+}
+async function rejectJob(){
+  if(!job || !selReason) return;
+  try{ job=await api("/api/editphoto/jobs/"+job.id+"/reject",{method:"POST", body:JSON.stringify({reason:selReason})}); }
+  catch(e){ job.status="rejected"; job.rejection_reason=selReason; }
+  renderFlow();
+}
+$("backBtn").addEventListener("click",()=>{ if(step>0){ step--; animateStep(-1);} });
+$("fwdBtn").addEventListener("click",()=>{ if(step<4){ step++; animateStep(1); if(step===3 && job && job.status==="working") startPoll(); } });
+
+/* ---------- concept switching ---------- */
+function renderMeta(){
+  const c=CONCEPTS[cur];
+  $("conceptOf").textContent="Concept "+String(c.n).padStart(2,"0")+" of 20";
+  $("cName").textContent=c.name;
+  $("cBadges").innerHTML=`<span class="badge rank">Rank #${c.rank} · Muse's pick order</span>`+(picks.has(c.n)?'<span class="badge picked">Picked</span>':"");
+  $("cIdea").textContent=c.idea;
+  const pb=$("pickBtn");
+  pb.textContent = picks.has(c.n) ? "Picked · tap to undo" : "Pick this concept";
+  pb.classList.toggle("on", picks.has(c.n));
+  $("pickState").textContent = picks.size ? "Your picks: "+[...picks].sort((a,b)=>a-b).map(n=>CONCEPTS.find(x=>x.n===n).name).join(" · ") : "No picks yet. Picks save to this site.";
+}
+function goConcept(i){
+  if(i===cur) return;
+  cur=(i+CONCEPTS.length)%CONCEPTS.length; step=0; job=null; selReason=null; showAfter=false; clearInterval(pollTimer);
+  ["metaBox","phoneBox"].forEach(id=>{ const b=$(id); b.classList.add("fadeout"); setTimeout(()=>b.classList.remove("fadeout"), 60); });
+  setTimeout(()=>{ $("phone").dataset.theme=CONCEPTS[cur].theme; renderMeta(); renderFlow(); renderChips(); }, 130);
+}
+$("prevBtn").addEventListener("click",()=>goConcept(cur-1));
+$("nextBtn").addEventListener("click",()=>goConcept(cur+1));
+$("pickBtn").addEventListener("click", async()=>{
+  const c=CONCEPTS[cur];
+  try{
+    const r=await api("/api/editphoto/picks",{method:"POST", body:JSON.stringify({concept:c.n})});
+    picks=new Set(r.picks);
+  }catch(e){
+    if(picks.has(c.n)) picks.delete(c.n); else picks.add(c.n);
+  }
+  renderMeta(); renderChips();
+});
+
+/* ---------- boot ---------- */
+(async function(){
+  $("phone").dataset.theme=CONCEPTS[0].theme;
+  try{ const r=await api("/api/editphoto/picks"); picks=new Set(r.picks); }catch(e){}
+  renderMeta(); renderChips(); renderFlow();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import {
   OWNER_EMAIL, readSession, makeSession, sessionCookie, clearCookie,
-  hashPassword, verifyPassword, getSetting, setSetting, json
+  hashPassword, verifyPassword, getSetting, setSetting, json, tokenOk
 } from "../_lib.js";
 
 // Auth for aidanmcdowell.com: /api/auth/state|setup|login|logout|me
@@ -56,8 +56,98 @@ export async function onRequest(context) {
       return json({ error: "unknown_auth_action" }, 404);
     }
 
+    // ---- editphoto: design concept picks + in-flow job records ----
+    if (rest[0] === "editphoto") {
+      const session = await readSession(env, request);
+      if (!session && !tokenOk(env, request)) return json({ error: "not_signed_in" }, 401);
+      const db = env.DB;
+
+      if (rest[1] === "picks" && method === "GET") {
+        const rows = await db.prepare("SELECT concept FROM editphoto_picks ORDER BY concept").all();
+        return json({ picks: (rows.results || []).map(r => r.concept) });
+      }
+      if (rest[1] === "picks" && method === "POST") {
+        const body = await request.json();
+        const concept = Number(body.concept);
+        if (!concept) return json({ error: "bad_concept" }, 400);
+        const existing = await db.prepare("SELECT concept FROM editphoto_picks WHERE concept = ?").bind(concept).first();
+        if (existing) {
+          await db.prepare("DELETE FROM editphoto_picks WHERE concept = ?").bind(concept).run();
+        } else {
+          await db.prepare("INSERT INTO editphoto_picks (concept, created_at) VALUES (?, ?)").bind(concept, new Date().toISOString()).run();
+        }
+        const rows = await db.prepare("SELECT concept FROM editphoto_picks ORDER BY concept").all();
+        return json({ picks: (rows.results || []).map(r => r.concept) });
+      }
+
+      if (rest[1] === "jobs" && method === "POST") {
+        const body = await request.json();
+        const now = new Date().toISOString();
+        const locks = "panel color and finish; desk and wall; bezel; lighting; geometry; aspect ratio; every other object";
+        const res = await db.prepare(
+          "INSERT INTO editphoto_jobs (concept, job_type, damage_style, severity, attempts_cap, questions, locks, description, status, rejection_reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'working', NULL, ?, ?)"
+        ).bind(Number(body.concept) || 0, String(body.jobType || ""), String(body.damageStyle || ""), String(body.severity || ""),
+               Number(body.attemptsCap) || 5, body.questions ? 1 : 0, locks, String(body.description || ""), now, now).run();
+        const job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(res.meta.last_row_id).first();
+        return json(jobView(job));
+      }
+      if (rest[1] === "jobs" && rest[2] && method === "GET" && rest[3] !== "reject") {
+        let job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(Number(rest[2])).first();
+        if (!job) return json({ error: "no_job" }, 404);
+        job = await advanceJob(env, job);
+        return json(jobView(job));
+      }
+      if (rest[1] === "jobs" && rest[2] && rest[3] === "reject" && method === "POST") {
+        const body = await request.json();
+        const now = new Date().toISOString();
+        await db.prepare("UPDATE editphoto_jobs SET status = 'rejected', rejection_reason = ?, updated_at = ? WHERE id = ?")
+          .bind(String(body.reason || ""), now, Number(rest[2])).run();
+        const job = await db.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(Number(rest[2])).first();
+        if (!job) return json({ error: "no_job" }, 404);
+        return json(jobView(job));
+      }
+      return json({ error: "unknown_editphoto_action" }, 404);
+    }
+
     return json({ error: "not_found" }, 404);
   } catch (err) {
     return json({ error: "server_error", detail: String(err && err.message || err) }, 500);
   }
+}
+
+const JOB_CHECKS = [
+  "Crack physics matches a matte IPS panel",
+  "One origin, channels branch from it",
+  "Nothing outside the screen changed",
+  "Geometry and aspect untouched",
+  "Damage sits on the panel, not the scene"
+];
+
+function jobStage(job) {
+  if (job.status !== "working") return job.status;
+  const secs = (Date.now() - new Date(job.created_at).getTime()) / 1000;
+  if (secs < 3) return "research";
+  if (secs < 7) return "generate";
+  if (secs < 11) return "verify";
+  return "completed";
+}
+
+async function advanceJob(env, job) {
+  if (job.status === "working" && jobStage(job) === "completed") {
+    const now = new Date().toISOString();
+    await env.DB.prepare("UPDATE editphoto_jobs SET status = 'completed', updated_at = ? WHERE id = ?").bind(now, job.id).run();
+    job = await env.DB.prepare("SELECT * FROM editphoto_jobs WHERE id = ?").bind(job.id).first();
+  }
+  return job;
+}
+
+function jobView(job) {
+  const stage = job.status === "working" ? jobStage(job) : job.status;
+  return {
+    id: job.id, concept: job.concept, status: job.status === "working" && stage === "completed" ? "completed" : job.status,
+    stage, job_type: job.job_type, damage_style: job.damage_style, severity: job.severity,
+    attempts_cap: job.attempts_cap, questions: !!job.questions, description: job.description,
+    rejection_reason: job.rejection_reason, created_at: job.created_at,
+    checks: (job.status === "completed" || stage === "completed") ? JOB_CHECKS : []
+  };
 }

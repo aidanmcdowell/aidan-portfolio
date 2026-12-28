@@ -1,4 +1,4 @@
-import { readSession, makeSession, sessionCookie } from "./_lib.js";
+import { readSession, makeSession, sessionCookie, tokenOk } from "./_lib.js";
 
 // Gate: every page on aidanmcdowell.com needs Aidan's sign-in.
 // Signed out page visit -> straight to /sign-in with the original page kept
@@ -11,6 +11,7 @@ export async function onRequest(context) {
 
   if (path === "/sign-in" || path === "/sign-in.html") return next();
   if (path.startsWith("/api/auth/")) return next();
+  if (path.startsWith("/api/editphoto/") && tokenOk(env, request)) return next();
   if (path === "/signin.js" || path === "/favicon.svg" || path === "/favicon.ico") return next();
 
   const session = await readSession(env, request);

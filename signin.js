@@ -2,6 +2,12 @@
 // First visit ever: no password exists yet, so the page is a one-time
 // "set your password" form. After that it never appears again.
 const $ = id => document.getElementById(id);
+// Leaving is a transition, not a cut: the card eases out, then we navigate.
+function leave(dest) {
+  const card = document.querySelector(".card");
+  if (card) card.classList.add("leaving");
+  setTimeout(() => { window.location.href = dest; }, 200);
+}
 const params = new URLSearchParams(location.search);
 const nextDest = params.get("next") || "/";
 let setupMode = false;
@@ -26,7 +32,7 @@ async function init() {
     $("si_btn").textContent = "Set password and sign in";
   }
 }
-$("goSite").onclick = () => { window.location.href = nextDest; };
+$("goSite").onclick = () => { leave(nextDest); };
 $("si_signout").onclick = async () => {
   await fetch("/api/auth/logout", { method: "POST" });
   window.location.reload();
@@ -45,7 +51,7 @@ $("loginForm").addEventListener("submit", async e => {
     });
     const data = await res.json();
     if (!res.ok) { $("si_err").textContent = "Could not set the password (" + (data.error || res.status) + ")."; return; }
-    window.location.href = nextDest;
+    leave(nextDest);
     return;
   }
   const res = await fetch("/api/auth/login", {
@@ -61,6 +67,6 @@ $("loginForm").addEventListener("submit", async e => {
         : "That password did not match.";
     return;
   }
-  window.location.href = nextDest;
+  leave(nextDest);
 });
 init();

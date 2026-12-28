@@ -93,6 +93,7 @@
   .sw.on{background:var(--pacc)} .sw.on:after{left:21px}
   .locklist{border:1px solid var(--pline); border-radius:11px; padding:11px 12px; font-size:12.5px; line-height:1.65; color:var(--pdim); background:var(--pcard)}
   .locklist b{color:var(--pink)}
+  .txtin{width:100%; border:1px solid var(--pline); border-radius:11px; background:var(--pcard); color:var(--pink); padding:11px 12px; font:inherit; font-size:14px}
   textarea.desc{width:100%; min-height:110px; border:1px solid var(--pline); border-radius:12px; background:var(--pcard); color:var(--pink); padding:12px; font:inherit; font-size:14px; line-height:1.55; resize:vertical}
   .summaryline{border:1px solid var(--pline); border-radius:11px; padding:11px 12px; font-size:12.5px; line-height:1.6; color:var(--pdim); background:var(--pcard); margin-top:12px}
   .summaryline b{color:var(--pink)}
@@ -172,7 +173,7 @@
 <body>
 <header class="top">
   <h1>Photo Edit Tool</h1>
-  <span class="sub">Design concepts · the ARZOPA job, twenty ways</span>
+  <span class="sub">Design concepts · the ARZOPA job, eight ways</span>
   <span class="pickcount" id="pickCount"></span>
 </header>
 <p class="idea-line">One real job runs through every concept: a realistic crack in the ARZOPA monitor photo, damage style and severity as the dial, everything else locked. Send on the Describe screen files a real job record; Working runs off it; Finished arrives from it. Picks save to this site and Muse reads them back.</p>
@@ -220,25 +221,13 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const CONCEPTS=[
- {n:1,name:"Darkroom Bench",rank:7,theme:"bench",arch:"bench",idea:"The tool as a darkroom bench: the photo sits huge under a safelight-red accent, settings are bench switches, and verifying is a checklist stamped pass by pass."},
- {n:2,name:"Left Rail",rank:6,theme:"rail",arch:"rail",idea:"A permanent numbered rail down the left edge carries you through the five steps; the photo stays a quiet thumbnail so the settings get the room."},
- {n:3,name:"Job Ticket",rank:9,theme:"ticket",arch:"ticket",idea:"Every submission is a printed work ticket: perforated review stub, mono type, and the finished screen hands you the ticket back stamped with the check results."},
- {n:4,name:"Contact Sheet",rank:13,theme:"film",arch:"film",idea:"The job is a strip of film: each screen is a frame, processing is the frame being developed, and the finished frame sits beside the original for a side-by-side read."},
- {n:5,name:"Ask Muse",rank:11,theme:"chat",arch:"chat",idea:"No forms at all: the whole tool is a chat thread with Muse. Settings arrive as tappable reply chips, processing is Muse narrating the verify loop, questions land in the thread."},
- {n:6,name:"Verify Console",rank:8,theme:"console",arch:"console",idea:"A console for the verify loop itself: green-on-black log lines stream the research, each attempt, and the exact check that failed before the method changed."},
- {n:7,name:"Gallery Wall",rank:18,theme:"gallery",arch:"gallery",idea:"Gallery white and almost no chrome: the photo is the exhibit, settings are captions under it, and the finished screen is just the piece, huge, with its verdict."},
+ {n:5,name:"Ask Muse",rank:8,theme:"chat",arch:"chat",idea:"No forms at all: the whole tool is a chat thread with Muse. Settings arrive as tappable reply chips, processing is Muse narrating the verify loop, questions land in the thread."},
+ {n:6,name:"Verify Console",rank:6,theme:"console",arch:"console",idea:"A console for the verify loop itself: green-on-black log lines stream the research, each attempt, and the exact check that failed before the method changed."},
  {n:8,name:"Bottom Sheet",rank:4,theme:"sheet",arch:"sheet",idea:"Your photo never leaves the screen: it fills the frame and each step is a sheet that slides up over it, so you always see what the settings are acting on."},
  {n:9,name:"Settings Form",rank:2,theme:"form",arch:"form",idea:"Deliberately boring in the best way: a grouped settings form like the one already in your phone, so there is nothing new to learn and every lock is one glance away."},
  {n:10,name:"One Dial",rank:1,theme:"dial",arch:"dial",idea:"Built around your rule that only the named dial moves: one huge question per screen, giant controls, and the lock list stated in plain words before anything is sent."},
  {n:11,name:"Bento Board",rank:5,theme:"bento",arch:"bento",idea:"The job as a board of tiles: photo tile, locks tile, attempts tile, checklist tile. Processing is the tiles updating live; nothing hides behind a step you have to visit."},
- {n:12,name:"Editorial",rank:19,theme:"editorial",arch:"editorial",idea:"The submission reads like a magazine piece: serif headlines, the brief set as body copy, and the verdict delivered as a review of the finished picture."},
- {n:13,name:"Blueprint",rank:12,theme:"blueprint",arch:"blueprint",idea:"The edit treated as an engineering drawing: blueprint blue, measured annotations, geometry facts (rows, orientation, aspect) read off the photo and checked like tolerances."},
- {n:14,name:"Field Notes",rank:15,theme:"notes",arch:"notes",idea:"A field notebook for the job: the brief in handwriting-adjacent type, settings as checklist lines you tick off, and the result pasted in with its inspection notes."},
- {n:15,name:"Night Shift",rank:20,theme:"night",arch:"night",idea:"A neon night mode for the jobs you send at 1 AM: black glass, cyan and magenta light, and a glowing progress ring while Muse works the verify loop."},
- {n:16,name:"Porcelain",rank:16,theme:"porcelain",arch:"porcelain",idea:"Porcelain linen light mode: soft warm white, hairline borders, the photo presented like a print on a studio table, every control calm and labelled."},
- {n:17,name:"Charcoal Studio",rank:17,theme:"charcoal",arch:"charcoal",idea:"The dark pair to Porcelain: deep charcoal, the same calm structure, built for reviewing results at night without the screen glaring back."},
- {n:18,name:"Print Shop",rank:14,theme:"print",arch:"print",idea:"Everything is a printed slip: settings print as a receipt, processing prints line by line, and the finished job is a proof sheet with the measurements on it."},
- {n:19,name:"Command Bar",rank:10,theme:"command",arch:"command",idea:"One command bar runs the tool: type or tap the edit, settings resolve into a summary line you can edit in place, and sending is a single keystroke-style button."},
+ {n:19,name:"Command Bar",rank:7,theme:"command",arch:"command",idea:"One command bar runs the tool: type or tap the edit, settings resolve into a summary line you can edit in place, and sending is a single keystroke-style button."},
  {n:20,name:"Split Atlas",rank:3,theme:"atlas",arch:"atlas",idea:"The photo never scrolls away: it is pinned to the top half on every screen while settings, the brief, and the checklist work underneath it, always in context."}
 ];
 const STEPS=["Upload","Settings","Describe","Working","Finished"];
@@ -274,7 +263,7 @@ function photoSVG(cracked, uid){
 
 let cur=0, step=0, sortMode="num", picks=new Set();
 let job=null, pollTimer=null, showAfter=false, selReason=null;
-let form={style:"Single impact", severity:"Surface only", cap:5, questions:true};
+let form={jobType:"Damage and realism", style:"Single impact crack, channels branching from one point", severity:"Surface only", cap:5, questions:true};
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 async function api(path, opts){
@@ -304,12 +293,11 @@ function lockListHTML(){
   return `<div class="locklist"><b>Locked, nothing else moves:</b> panel color and finish · desk and wall · bezel · lighting · geometry · aspect ratio · every other object in the photo.</div>`;
 }
 function settingsHTML(c){
-  const styles=["Single impact","Edge drop","Accumulated stress","Uniform crackle"];
   const sevs=["Surface only","Deep, panel dead"];
-  return `<div class="field"><div class="fl">Job type</div>
-    <div class="radio on"><i></i>Damage and realism</div></div>
-    <div class="field"><div class="fl">Damage style · the dial</div><div class="radios">
-    ${styles.map(s=>`<div class="radio ${form.style===s?"on":""}" data-style="${s}"><i></i>${s}</div>`).join("")}</div></div>
+  return `<div class="field"><div class="fl">Job type · your words, name more than one if it fits</div>
+    <input class="txtin" id="jobTypeIn" type="text" value="${esc(form.jobType)}" autocomplete="off"></div>
+    <div class="field"><div class="fl">Damage style · the dial, typed in your words</div>
+    <input class="txtin" id="styleIn" type="text" value="${esc(form.style)}" autocomplete="off"></div>
     <div class="field"><div class="fl">Severity</div><div class="radios">
     ${sevs.map(s=>`<div class="radio ${form.severity===s?"on":""}" data-sev="${s}"><i></i>${s}</div>`).join("")}</div></div>
     <div class="switchrow"><span>Clarifying questions<small>Muse may ask up to 5 before starting</small></span><span class="sw ${form.questions?"on":""}" id="qSw"></span></div>
@@ -321,8 +309,8 @@ function settingsHTML(c){
 function uploadHTML(c){
   return `<div class="photobox">${photoSVG(false,"u"+c.n)}<div class="cap"><span>arzopa-desk.jpg</span><span>4032 × 3024</span></div></div>
   <div class="dropzone">Drop a photo, or tap to choose<br><span style="font-size:12px">References: product listing screenshot · identity references</span></div>
-  <div class="field" style="margin-top:14px"><div class="fl">Job type</div><div class="radio on"><i></i>Damage and realism</div>
-  <div class="radios" style="margin-top:7px"><div class="radio"><i></i>Face and expression</div><div class="radio"><i></i>Packaging swap</div><div class="radio"><i></i>Document recreation</div></div></div>`;
+  <div class="field" style="margin-top:14px"><div class="fl">Job type · your words</div>
+  <input class="txtin" id="jobTypeIn" type="text" value="${esc(form.jobType)}" autocomplete="off"></div>`;
 }
 function describeHTML(c){
   return `<div class="field"><div class="fl">Describe the edit, in your words</div>
@@ -380,10 +368,11 @@ function screenHTML(c, s){
     <div class="tile"><div class="tl">Attempts</div>1 of ${form.cap}</div>
     <div class="tile wide"><div class="tl">Checklist</div>${CHECKS.map(x=>esc(x[0])).join("<br>")}</div></div>`;
   if(c.arch==="chat" && s===1) inner = `<div class="chatlog">
-    <div class="bubble">Damage job on the ARZOPA photo. What style of crack?</div>
-    <div class="chiprow">${["Single impact","Edge drop","Accumulated stress","Uniform crackle"].map(x=>`<button data-style="${x}">${x}</button>`).join("")}</div>
-    <div class="bubble me">${esc(form.style)}</div>
-    <div class="bubble">Locked in. Severity?</div>
+    <div class="bubble">Damage job on the ARZOPA photo. What kind of job is it, in your words?</div>
+    <input class="txtin" id="jobTypeIn" type="text" value="${esc(form.jobType)}" autocomplete="off">
+    <div class="bubble">And the damage style? Type it how you would say it. More than one is fine.</div>
+    <input class="txtin" id="styleIn" type="text" value="${esc(form.style)}" autocomplete="off">
+    <div class="bubble">Got it, exactly as typed. Severity?</div>
     <div class="chiprow">${["Surface only","Deep, panel dead"].map(x=>`<button data-sev="${x}">${x}</button>`).join("")}</div>
     <div class="bubble me">${esc(form.severity)}</div>
     <div class="bubble">Everything else stays locked. Describe it in your words when you are ready.</div></div>`;
@@ -419,7 +408,8 @@ function animateStep(dir){
   updateJobStrip();
 }
 function wireScreen(el, c){
-  el.querySelectorAll("[data-style]").forEach(r=>r.addEventListener("click",()=>{ form.style=r.dataset.style; renderFlow(); }));
+  const jt=el.querySelector("#jobTypeIn"); if(jt) jt.addEventListener("input",()=>{ form.jobType=jt.value; });
+  const si=el.querySelector("#styleIn"); if(si) si.addEventListener("input",()=>{ form.style=si.value; });
   el.querySelectorAll("[data-sev]").forEach(r=>r.addEventListener("click",()=>{ form.severity=r.dataset.sev; renderFlow(); }));
   const q=el.querySelector("#qSw"); if(q) q.addEventListener("click",()=>{ form.questions=!form.questions; renderFlow(); });
   const cm=el.querySelector("#capMinus"); if(cm) cm.addEventListener("click",()=>{ form.cap=Math.max(1,form.cap-1); renderFlow(); });
@@ -436,7 +426,7 @@ function updateJobStrip(){
 }
 async function sendJob(){
   const descEl=$("descText");
-  const payload={concept:CONCEPTS[cur].n, jobType:"Damage and realism", damageStyle:form.style, severity:form.severity,
+  const payload={concept:CONCEPTS[cur].n, jobType:form.jobType, damageStyle:form.style, severity:form.severity,
     attemptsCap:form.cap, questions:form.questions, description:descEl?descEl.value:BRIEF};
   try{
     job=await api("/api/editphoto/jobs",{method:"POST", body:JSON.stringify(payload)});
@@ -469,7 +459,7 @@ $("fwdBtn").addEventListener("click",()=>{ if(step<4){ step++; animateStep(1); i
 /* ---------- concept switching ---------- */
 function renderMeta(){
   const c=CONCEPTS[cur];
-  $("conceptOf").textContent="Concept "+String(c.n).padStart(2,"0")+" of 20";
+  $("conceptOf").textContent="Concept "+String(c.n).padStart(2,"0")+" of "+CONCEPTS.length;
   $("cName").textContent=c.name;
   $("cBadges").innerHTML=`<span class="badge rank">Rank #${c.rank} · Muse's pick order</span>`+(picks.has(c.n)?'<span class="badge picked">Picked</span>':"");
   $("cIdea").textContent=c.idea;
